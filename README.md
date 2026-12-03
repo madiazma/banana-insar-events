@@ -1,4 +1,4 @@
-# banana-insar-events
+# Banana InSAR events
 
 Detection of management events in banana plantations with Sentinel-1 interferometric coherence, with a
 comparison between ascending and descending geometries and between C-band (Sentinel-1) and L-band (NISAR).
