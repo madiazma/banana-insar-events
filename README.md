@@ -78,3 +78,7 @@ Each HyP3 pair costs one processing credit. Outputs are written to `output/` (or
 Copernicus Sentinel-1 and Sentinel-2 data (ESA), Sentinel-1 bursts and NISAR products distributed by
 the ASF DAAC, HyP3 on-demand processing (ASF), Sentinel-2 L2A through the Earth Search STAC (Element 84),
 Copernicus GLO-30 DEM, and land-cover polygons derived from © OpenStreetMap contributors (ODbL).
+
+## License
+
+Code released under the MIT License. Land-cover polygons derived from OpenStreetMap are available under the ODbL.
