@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite it as below."
+title: "Interferometric coherence increase as an indicator of canopy removal in banana plantations: code and results"
+version: 1.0.0
+date-released: 2026-12-11
+license: MIT
+repository-code: "https://github.com/madiazma/banana-insar-events"
+authors:
+  - family-names: Diaz Manjarres
+    given-names: Manuel Alejandro
+    affiliation: "Facultad de Ciencias Agrarias, Universidad Nacional de Colombia, Bogotá"
+    orcid: "https://orcid.org/0009-0000-8909-0994"
+  - family-names: Lizarazo
+    given-names: Ivan
+    affiliation: "Facultad de Ciencias Agrarias, Universidad Nacional de Colombia, Bogotá"
+keywords:
+  - interferometric coherence
+  - temporal decorrelation
+  - change detection
+  - banana
+  - Sentinel-1
+  - NISAR

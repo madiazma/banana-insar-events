@@ -1,84 +1,111 @@
-# Banana InSAR events
+# banana-insar-events
 
-Detection of management events in banana plantations with Sentinel-1 interferometric coherence, with a
-comparison between ascending and descending geometries and between C-band (Sentinel-1) and L-band (NISAR).
+Code and results for *Interferometric coherence increase as an indicator of canopy removal in banana plantations: Sentinel-1 and NISAR evidence from Urabá, Colombia* (Diaz Manjarres and Lizarazo).
 
-Study area: a 7.8 × 5.1 km window of the banana-growing zone of Carepa, Urabá (Antioquia, Colombia).
+The repository detects canopy-removal events in banana plantations from the increase of Sentinel-1 C-band interferometric coherence. It then evaluates the events with Sentinel-2 NDVI, a second orbit geometry, NISAR L-band coherence and a boxcar estimator computed from SLC stacks. All input data are public and are downloaded by the code. The `results/` folder holds the outputs used in the article, produced by this code from the real data.
 
-## Method
+## Study area and data
 
-1. Sentinel-1 IW burst interferograms (VV) are processed with ASF HyP3 (ISCE2) for consecutive and
-   one-date-skip pairs at 10 × 2 looks (40 m) and 5 × 1 looks (20 m).
-2. Median coherence by land-cover class and temporal baseline gives the decorrelation curve of banana
-   and the noise floor of the coherence estimator.
-3. The detector smooths the consecutive 5–12 day coherence series (3-pair moving median and, at 20 m, a
-   3 × 3 spatial median), sets the threshold at the noise floor plus 3σ of stable banana, flags runs
-   of at least three pairs above it with gap tolerance and run merging, and groups event pixels into
-   objects of at least 1 ha.
-4. Detections from descending orbit 142 and ascending orbit 48 are compared (areas, IoU, per-event overlap).
-5. NISAR L2 GSLC subsets (HH) are read remotely and coherence is computed within each acquisition mode.
-   The contrast z = (median_event − median_stable) / σ_stable compares the two bands.
-6. The NDVI of the main event is checked independently with Sentinel-2 L2A.
+| Source | Use | Access |
+|---|---|---|
+| Sentinel-1 IW bursts, descending orbit 142 and ascending orbit 48, VV | Coherence and wrapped phase from HyP3 `INSAR_ISCE_BURST` (5×1 and 10×2 looks), 1 January 2025 to 19 November 2026 | ASF HyP3, NASA Earthdata login |
+| Sentinel-1 IW SLC, orbit 142 | Two triplets (dry and rainy season) for the boxcar estimator, coregistered with ESA SNAP `gpt` | ASF, NASA Earthdata login |
+| NISAR L2 GSLC, track 112, HH | L-band coherence, June to October 2026 | NASA Earthdata (`earthaccess`) |
+| Sentinel-2 L2A | NDVI response and accuracy-assessment chips | Earth Search STAC (AWS open data) |
+| `data/aoi.geojson` | Study area | Drawn by the authors |
+| `data/zones.geojson` | Airport, runway, airfield grass, urban and banana zones | Digitised from Sentinel-2 imagery and OpenStreetMap (© OpenStreetMap contributors, ODbL) |
+| `data/ne_50m_admin_0_countries.zip` | Location inset of Figure 1 | Natural Earth (public domain) |
 
 ## Installation
 
-```bash
+Python 3.12 or later.
+
+```
 pip install -r requirements.txt
 ```
 
-A NASA Earthdata account is required for HyP3 and NISAR. Credentials are read from the environment:
+The SLC step needs ESA SNAP 10 or later (`gpt`). Set the path with `SNAP_GPT` if it is not on the default location.
 
-```bash
-export EARTHDATA_USER=...        # Windows: setx EARTHDATA_USER ...
-export EARTHDATA_PASS=...
-```
+## Environment variables
 
-## Usage
+| Variable | Default | Meaning |
+|---|---|---|
+| `EARTHDATA_USER`, `EARTHDATA_PASS` | none | NASA Earthdata credentials for HyP3, ASF and NISAR |
+| `BANANA_INSAR_OUTPUT` | `outputs/` | Output folder |
+| `BANANA_INSAR_LOOKS` | `10x2` | HyP3 looks (`5x1` or `10x2`) |
+| `BANANA_INSAR_ORBIT` | `142` | Sentinel-1 relative orbit (`142` or `48`) |
+| `SNAP_GPT` | SNAP default install | Path to SNAP `gpt` |
 
-```bash
-# Sentinel-1 series (one run per orbit and resolution)
-INSAR_ORBIT=142 INSAR_LOOKS=10x2 python main.py hyp3 submit
-INSAR_ORBIT=142 INSAR_LOOKS=10x2 python main.py hyp3 status
-INSAR_ORBIT=142 INSAR_LOOKS=10x2 python main.py hyp3 download
-# repeat with INSAR_LOOKS=5x1 (orbit 142) and with INSAR_ORBIT=48 INSAR_LOOKS=10x2
+## Run order
 
-INSAR_ORBIT=142 INSAR_LOOKS=10x2 python main.py decorrelation
-INSAR_ORBIT=142 INSAR_LOOKS=10x2 python main.py events
-INSAR_ORBIT=142 INSAR_LOOKS=5x1  python main.py events
-INSAR_ORBIT=48  INSAR_LOOKS=10x2 python main.py events
+Each step is a module of the `banana_insar` package, run from the repository root.
 
-python main.py nisar read
-python main.py nisar analyze
-python main.py geometries
-python main.py bands
-python main.py validation
-python main.py figures
-```
+1. HyP3 coherence series. Repeat for `5x1`/142, `10x2`/142 and `10x2`/48 with `BANANA_INSAR_LOOKS` and `BANANA_INSAR_ORBIT`.
+   ```
+   python -m banana_insar.hyp3 submit
+   python -m banana_insar.hyp3 status
+   python -m banana_insar.hyp3 download
+   ```
+2. Coherence by land-cover class and temporal baseline: `python -m banana_insar.decorrelation`
+3. Event detection for each series: `python -m banana_insar.events`
+4. Event table and 20 m versus 40 m areas: `python -m banana_insar.event_table`
+5. Sensitivity to the threshold factor k and the minimum number of pairs: `python -m banana_insar.sensitivity`
+6. Sentinel-2 download and NDVI response:
+   ```
+   python -m banana_insar.sentinel2
+   python -m banana_insar.ndvi
+   ```
+7. NISAR GSLC coherence and C-band versus L-band contrast:
+   ```
+   python -m banana_insar.nisar read
+   python -m banana_insar.nisar analyse
+   python -m banana_insar.lband
+   ```
+8. Boxcar estimator from SLC triplets (`dry` and `rainy`):
+   ```
+   python -m banana_insar.slc download dry
+   python -m banana_insar.slc coregister dry
+   python -m banana_insar.estimators
+   ```
+9. Accuracy assessment: stratified sample, Sentinel-2 chips for blind visual interpretation, then the area-weighted estimates once `interpretation_sheet.csv` is filled:
+   ```
+   python -m banana_insar.accuracy sample
+   python -m banana_insar.accuracy chips
+   python -m banana_insar.accuracy assess
+   ```
+10. Figures 1 to 7: `python -m banana_insar.figures` (or `python -m banana_insar.figures 4` for one figure).
 
-Each HyP3 pair costs one processing credit. Outputs are written to `output/` (or to `INSAR_OUTPUT`).
+## Detector
 
-## Repository structure
+For every pixel in the banana mask, the smoothed coherence of consecutive 5 to 12 day pairs is compared with a threshold equal to the noise floor plus k times the standard deviation of stable pixels (k = 3). An event is a run of at least three pairs above the threshold, allowing gaps of two pairs and merging runs closer than ten pairs. Pixels above the threshold for more than half of the series are labelled persistently coherent and excluded. Connected events of at least 1 ha are reported. The parameters are in `banana_insar/events.py` (`Parameters`).
 
-| Path | Content |
+Two bias corrections of the coherence magnitude are implemented in `banana_insar/common.py`: `bias_corrected_floor`, √max(γ̂² − γ₀², 0), and `bias_corrected_looks`, based on the effective number of looks L = π/(4γ₀²).
+
+## Results
+
+| Folder | Content |
 |---|---|
-| `config.py` | Area of interest, dates, detector parameters and output paths |
-| `data/aoi.geojson` | Study area (EPSG:4326) |
-| `data/land_cover.geojson` | Reference land covers (airport, runway, urban, pasture) and banana, derived from OpenStreetMap |
-| `insar_events/hyp3_series.py` | Burst search, HyP3 job submission and download |
-| `insar_events/decorrelation.py` | Coherence by class and temporal baseline, noise floor |
-| `insar_events/events.py` | Event detector |
-| `insar_events/nisar.py` | NISAR GSLC subsets and coherence |
-| `insar_events/geometry_comparison.py` | Descending versus ascending agreement |
-| `insar_events/band_comparison.py` | C-band versus L-band contrast |
-| `insar_events/validation.py` | Sentinel-2 NDVI and lime-signature check |
-| `insar_events/figures.py` | Manuscript figures |
+| `results/hyp3_*` | Pair lists and median coherence by class for each HyP3 series |
+| `results/events_*` | Event polygons (`events.gpkg`, `events.geojson`), per-pixel rasters (`pixels.tif`: label, start day, duration, excess coherence) and detector summary |
+| `results/event_table` | Events E1 to E14 (20 m) and area comparison with the 40 m series |
+| `results/sensitivity` | Number and area of events for k ∈ {2, 2.5, 3, 4} and minimum pairs ∈ {2, 3, 4, 5} |
+| `results/ndvi` | ΔNDVI per event, NDVI series and NDVI agreement across the sensitivity grid |
+| `results/nisar` | NISAR granules, coherence by class and noise floor |
+| `results/band_contrast` | C-band and L-band contrast of events and urban control |
+| `results/estimators` | Boxcar versus HyP3 coherence by class and per event, Figure S1 |
+| `results/accuracy` | Sampling design and the blank interpretation sheet |
+| `results/figures` | Figures 1 to 7 |
 
-## Data sources
+Dates of events are expressed as days since 1 January 2025 in `pixels.tif`. Coordinates are in WGS 84 / UTM zone 18N (EPSG:32618).
 
-Copernicus Sentinel-1 and Sentinel-2 data (ESA), Sentinel-1 bursts and NISAR products distributed by
-the ASF DAAC, HyP3 on-demand processing (ASF), Sentinel-2 L2A through the Earth Search STAC (Element 84),
-Copernicus GLO-30 DEM, and land-cover polygons derived from © OpenStreetMap contributors (ODbL).
+## Tests
+
+```
+python -m unittest discover -s tests -v
+```
+
+The unit tests check the detector and the coherence functions on simulated coherence stacks. They do not use or replace the satellite data.
 
 ## License
 
-Code released under the MIT License. Land-cover polygons derived from OpenStreetMap are available under the ODbL.
+MIT. See `LICENSE`. Cite with `CITATION.cff`.

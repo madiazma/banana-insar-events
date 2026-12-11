@@ -1,0 +1,12 @@
+{
+ "mask_pixels_20m": 120406,
+ "event_pixels_20m": 6053,
+ "area_20m_ha": 226.9,
+ "area_40m_ha": 445.3,
+ "area_40m_inside_20m_ha": 213.9,
+ "area_40m_outside_20m_ha": 231.4,
+ "area_40m_within_40m_of_20m_ha": 69.5,
+ "events_40m_without_20m": 11,
+ "area_events_40m_without_20m_ha": 75.0,
+ "area_20m_outside_40m_ha": 13.0
+}

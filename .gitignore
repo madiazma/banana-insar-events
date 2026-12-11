@@ -1,7 +1,10 @@
-output/
 __pycache__/
-*.pyc
-.env
+*.py[cod]
 .venv/
-*.npz
-*.zip
+venv/
+outputs/
+.env
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini

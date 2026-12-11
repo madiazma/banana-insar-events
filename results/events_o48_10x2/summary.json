@@ -1,0 +1,24 @@
+{
+ "pairs": 91,
+ "floor": 0.29087963700294495,
+ "sigma": 0.03150089457631111,
+ "threshold": 0.3853823207318783,
+ "pixel_ha": 0.16,
+ "mask_pixels": 24163,
+ "stable_percent": 84.4183255390473,
+ "event_percent": 15.279559657327319,
+ "persistent_percent": 0.3021148036253776,
+ "events": 20,
+ "event_area_ha": 553.76,
+ "parameters": {
+  "k_sigma": 3.0,
+  "min_pairs": 3,
+  "gap": 2,
+  "merge_pairs": 10,
+  "envelope_fraction": 0.4,
+  "max_event_fraction": 0.5,
+  "min_area_ha": 1.0,
+  "spatial_filter_m": 60.0,
+  "stable_tolerance": 0.02
+ }
+}
